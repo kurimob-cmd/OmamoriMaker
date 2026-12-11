@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Omamori Maker — Your Name as a Japanese Good-Luck Charm</title>
+<meta name="description" content="Turn your name into kanji on a Japanese omamori good-luck charm. Pick a wish — health, wealth, love, success — and save it as wallpaper. Free, no sign-up.">
+<meta property="og:title" content="Omamori Maker — Your Name as a Japanese Good-Luck Charm">
+<meta property="og:description" content="Turn your name into kanji on a Japanese omamori good-luck charm. Pick a wish and save it as wallpaper. Free, no sign-up.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kurimob-cmd.github.io/OmamoriMaker/">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Kaisei+Tokumin:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Kaisei Tokumin", serif; background: linear-gradient(180deg,#f7f2e4,#efe3cb); color: #33302a; min-height: 100dvh; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 30px; text-align: center; }
+  h1 { font-family: "Yuji Syuku", serif; font-size: 42px; font-weight: 400; }
+  h1 .en { display: block; font-size: 14px; letter-spacing: 4px; color: #8a7a5c; margin-top: 2px; }
+  .sub { color: #6b6250; font-size: 13.5px; margin: 8px 0 14px; line-height: 1.6; }
+  #cv { width: min(78vw,340px); height: auto; border-radius: 14px; box-shadow: 0 10px 30px rgba(60,45,20,.25); }
+  .nameRow { display: flex; gap: 8px; justify-content: center; margin: 16px 0 10px; }
+  #nameInput { font-family: inherit; font-size: 18px; padding: 10px 14px; border: 1.5px solid #c9bfa4; border-radius: 10px; width: 220px; text-align: center; background: #fffdf6; }
+  .wishes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0 14px; }
+  .wishes button, .actions button { font-family: inherit; background: #fffdf6; color: #33302a; border: 1.5px solid #c9bfa4; border-radius: 999px; padding: 8px 15px; font-size: 14px; cursor: pointer; }
+  .wishes button.on { background: #b03a2e; border-color: #b03a2e; color: #fff; }
+  .actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .actions button.primary { background: #b03a2e; border-color: #b03a2e; color: #fff; }
+  #meaning { color: #6b6250; font-size: 13.5px; margin: 12px 0 2px; line-height: 1.7; }
+  footer { color: #8a7a5c; font-size: 12.5px; padding: 22px 10px 6px; line-height: 1.8; }
+  footer a { color: #b03a2e; }
+  #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #33302a; color: #f7f2e4; padding: 9px 18px; border-radius: 999px; font-size: 13.5px; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>お守り<span class="en">OMAMORI MAKER</span></h1>
+  <p class="sub">Your name, written in kanji, on a Japanese good-luck charm.<br>Pick a wish, save it as wallpaper, carry the luck with you.</p>
+  <canvas id="cv" width="800" height="1000"></canvas>
+  <div id="meaning"></div>
+  <div class="nameRow"><input id="nameInput" value="Emma" maxlength="24" aria-label="Your name"></div>
+  <div class="wishes" id="wishes"></div>
+  <div class="actions">
+    <button id="diceBtn">🎲 New design</button>
+    <button id="saveBtn">Save PNG</button>
+    <button id="copyBtn">Copy share link</button>
+    <button id="xBtn" class="primary">Share on X</button>
+  </div>
+  <footer>
+    Free, no sign-up, nothing leaves your browser. Your charm lives in the link itself.<br>
+    Sister tools: <a href="https://kurimob-cmd.github.io/KamonMaker/">Kamon Maker</a> (name crest) ·
+    <a href="https://kurimob-cmd.github.io/WagaraMaker/">Wagara Maker</a> (patterns) ·
+    <a href="https://kurimob-cmd.github.io/WairoMaker/">Wairo Maker</a> (colors) ·
+    <a href="https://kurimob-cmd.github.io/WaonMixer/">Waon Mixer</a> (sounds)
+  </footer>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+const ATEJI={
+ a:["愛","love"],i:["意","will"],u:["羽","feather"],e:["恵","grace"],o:["緒","thread"],
+ ka:["香","fragrance"],ki:["樹","tree"],ku:["空","sky"],ke:["景","scenery"],ko:["心","heart"],
+ sa:["咲","bloom"],shi:["詩","poem"],su:["澄","clear"],se:["星","star"],so:["空","sky"],
+ ta:["太","great"],chi:["千","thousand"],tsu:["月","moon"],te:["照","shine"],to:["翔","soar"],
+ na:["奈","apple tree"],ni:["仁","kindness"],nu:["布","cloth"],ne:["音","sound"],no:["野","field"],
+ ha:["葉","leaf"],hi:["陽","sun"],fu:["風","wind"],he:["平","peace"],ho:["帆","sail"],
+ ma:["真","truth"],mi:["美","beauty"],mu:["夢","dream"],me:["芽","sprout"],mo:["萌","bud"],
+ ya:["弥","ever more"],yu:["悠","calm"],yo:["陽","sun"],
+ ra:["羅","silk"],ri:["理","reason"],ru:["流","flow"],re:["玲","bell"],ro:["露","dew"],
+ wa:["和","harmony"],wo:["緒","thread"],n:["恩","gratitude"],
+ ga:["雅","elegance"],gi:["義","justice"],gu:["具","tool"],ge:["芸","art"],go:["悟","enlighten"],
+ za:["座","seat"],ji:["慈","mercy"],zu:["図","chart"],ze:["是","truth"],zo:["蔵","treasure"],
+ da:["大","great"],de:["出","rise"],do:["道","way"],
+ ba:["場","place"],bi:["美","beauty"],bu:["武","valor"],be:["辺","shore"],bo:["望","hope"],
+ pa:["波","wave"],pi:["比","compare"],pu:["風","wind"],pe:["平","peace"],po:["歩","step"],
+ kya:["京","capital"],kyu:["久","eternal"],kyo:["響","resonance"],
+ sha:["紗","gauze"],shu:["朱","vermillion"],sho:["翔","soar"],
+ cha:["茶","tea"],chu:["宙","cosmos"],cho:["蝶","butterfly"],
+ nya:["猫","cat"],nyu:["入","enter"],nyo:["如","as is"],
+ hya:["百","hundred"],hyu:["彪","tiger"],hyo:["氷","ice"],
+ mya:["雅","elegance"],myu:["夢","dream"],myo:["妙","wonder"],
+ rya:["涼","cool"],ryu:["龍","dragon"],ryo:["涼","cool"],
+ ja:["慈","mercy"],je:["慈","mercy"],ju:["樹","tree"],jo:["城","castle"],
+ fa:["花","flower"],fi:["緋","scarlet"],fe:["恵","grace"],fo:["帆","sail"],
+ va:["場","place"],vi:["美","beauty"],ve:["辺","shore"],vo:["望","hope"],
+ la:["羅","silk"],li:["理","reason"],lu:["流","flow"],le:["玲","bell"],lo:["露","dew"],
+ ca:["香","fragrance"],ci:["詩","poem"],cu:["空","sky"],ce:["星","star"],co:["心","heart"],
+ tha:["太","great"],thi:["千","thousand"],thu:["月","moon"],the:["照","shine"],tho:["翔","soar"],
+};
+const LETTER={b:["武","valor"],c:["海","sea"],d:["道","way"],f:["風","wind"],g:["雅","elegance"],h:["陽","sun"],j:["慈","mercy"],k:["樹","tree"],l:["流","flow"],m:["美","beauty"],p:["波","wave"],q:["久","eternal"],r:["龍","dragon"],s:["星","star"],t:["太","great"],v:["望","hope"],w:["和","harmony"],x:["響","resonance"],y:["弥","ever more"],z:["蔵","treasure"]};
+/* alternative kanji per syllable (tap a chip to cycle) */
+const ALT={
+ a:[["愛","love"],["亜","second"],["彩","color"]],i:[["意","will"],["衣","garment"],["祈","prayer"]],
+ u:[["羽","feather"],["海","sea"],["宇","cosmos"]],e:[["恵","grace"],["絵","picture"],["永","eternal"]],
+ o:[["緒","thread"],["桜","cherry"],["王","king"]],
+ ka:[["香","fragrance"],["花","flower"],["歌","song"]],ki:[["樹","tree"],["希","hope"],["輝","shine"]],
+ ku:[["空","sky"],["久","eternal"],["紅","crimson"]],ke:[["景","scenery"],["恵","grace"],["華","splendor"]],
+ ko:[["心","heart"],["幸","fortune"],["光","light"]],
+ sa:[["咲","bloom"],["桜","cherry"],["紗","gauze"]],shi:[["詩","poem"],["志","ambition"],["紫","purple"]],
+ su:[["澄","clear"],["翠","jade"],["寿","longevity"]],se:[["星","star"],["清","pure"],["聖","sacred"]],
+ so:[["空","sky"],["奏","music"],["想","thought"]],
+ ta:[["太","great"],["多","many"],["宝","treasure"]],chi:[["千","thousand"],["智","wisdom"],["地","earth"]],
+ tsu:[["月","moon"],["翼","wing"],["津","harbor"]],te:[["照","shine"],["天","heaven"],["鉄","iron"]],
+ to:[["翔","soar"],["登","climb"],["都","capital"]],
+ na:[["奈","apple tree"],["菜","greens"],["凪","calm sea"]],ni:[["仁","kindness"],["虹","rainbow"],["丹","vermilion"]],
+ nu:[["布","cloth"],["縫","sew"]],ne:[["音","sound"],["寧","tranquil"],["根","root"]],
+ no:[["野","field"],["望","hope"],["乃","of"]],
+ ha:[["葉","leaf"],["花","flower"],["羽","feather"]],hi:[["陽","sun"],["光","light"],["飛","fly"]],
+ fu:[["風","wind"],["福","fortune"],["藤","wisteria"]],he:[["平","peace"],["兵","soldier"]],
+ ho:[["帆","sail"],["穂","ear of grain"],["宝","treasure"]],
+ ma:[["真","truth"],["舞","dance"],["満","full"]],mi:[["美","beauty"],["実","fruit"],["海","sea"]],
+ mu:[["夢","dream"],["武","valor"],["無","nothing"]],me:[["芽","sprout"],["恵","grace"],["明","bright"]],
+ mo:[["萌","bud"],["桃","peach"],["森","forest"]],
+ ya:[["弥","ever more"],["矢","arrow"],["夜","night"]],yu:[["悠","calm"],["結","bond"],["優","gentle"]],
+ yo:[["陽","sun"],["世","world"],["葉","leaf"]],
+ ra:[["羅","silk"],["蘭","orchid"],["来","come"]],ri:[["理","reason"],["梨","pear"],["凛","dignified"]],
+ ru:[["流","flow"],["瑠","lapis"],["留","stay"]],re:[["玲","bell"],["麗","lovely"],["礼","courtesy"]],
+ ro:[["露","dew"],["路","road"],["浪","wave"]],
+ wa:[["和","harmony"],["環","ring"],["若","young"]],n:[["恩","gratitude"],["音","sound"],["円","circle"]],
+ ga:[["雅","elegance"],["賀","celebration"],["画","picture"]],gi:[["義","justice"],["儀","ceremony"],["銀","silver"]],
+ gu:[["具","tool"],["宮","palace"],["紅","crimson"]],ge:[["芸","art"],["月","moon"],["華","splendor"]],
+ go:[["悟","enlighten"],["剛","strong"],["豪","grand"]],
+ za:[["座","seat"],["咲","bloom"]],ji:[["慈","mercy"],["地","earth"],["治","govern"]],
+ zu:[["図","chart"],["瑞","auspicious"]],ze:[["是","truth"],["善","good"]],zo:[["蔵","treasure"],["象","elephant"]],
+ da:[["大","great"],["暖","warm"],["大地","earth"]],de:[["出","rise"],["伝","legend"]],do:[["道","way"],["堂","hall"],["童","child"]],
+ ba:[["場","place"],["馬","horse"],["梅","plum"]],bi:[["美","beauty"],["琵","lute"],["備","prepare"]],
+ bu:[["武","valor"],["舞","dance"],["部","part"]],be:[["辺","shore"],["紅","crimson"]],bo:[["望","hope"],["母","mother"],["牡","peony"]],
+ pa:[["波","wave"],["羽","feather"]],pi:[["比","compare"],["緋","scarlet"]],pu:[["風","wind"],["歩","step"]],
+ pe:[["平","peace"],["辺","shore"]],po:[["歩","step"],["帆","sail"]],
+ sha:[["紗","gauze"],["社","shrine"],["謝","thanks"]],shu:[["朱","vermillion"],["守","guard"],["珠","pearl"]],
+ sho:[["翔","soar"],["将","general"],["晶","crystal"]],
+ cha:[["茶","tea"],["千","thousand"]],chu:[["宙","cosmos"],["忠","loyalty"]],cho:[["蝶","butterfly"],["長","long"],["朝","morning"]],
+ rya:[["涼","cool"],["良","good"]],ryu:[["龍","dragon"],["流","flow"],["琉","lapis"]],ryo:[["涼","cool"],["良","good"],["遼","distant"]],
+ ja:[["慈","mercy"],["若","young"],["蛇","serpent"]],je:[["慈","mercy"],["樹","tree"]],ju:[["樹","tree"],["寿","longevity"],["珠","pearl"]],
+ jo:[["城","castle"],["穣","abundance"],["丈","stature"]],
+ fa:[["花","flower"],["羽","feather"]],fi:[["緋","scarlet"],["姫","princess"]],fe:[["恵","grace"],["姫","princess"]],fo:[["帆","sail"],["宝","treasure"]],
+ la:[["羅","silk"],["蘭","orchid"]],li:[["理","reason"],["梨","pear"],["凛","dignified"]],
+ lu:[["流","flow"],["瑠","lapis"]],le:[["玲","bell"],["麗","lovely"]],lo:[["露","dew"],["路","road"]],
+ ca:[["香","fragrance"],["花","flower"]],ci:[["詩","poem"],["志","ambition"]],cu:[["空","sky"],["久","eternal"]],
+ ce:[["星","star"],["清","pure"]],co:[["心","heart"],["幸","fortune"]],
+};
+let choices=[];
+function candidates(syl){
+  if(ALT[syl]) return ALT[syl];
+  if(ATEJI[syl]) return [ATEJI[syl]];
+  const k=LETTER[syl]||["和","harmony"];
+  return [k,["和","harmony"],["星","star"]];
+}
+function toSyllables(name){
+  let s=name.toLowerCase().replace(/[^a-z]/g,"");
+  // silent letters & english digraphs -> japanese-readable spelling
+  s=s.replace(/^kn/,"n").replace(/^wr/,"r").replace(/^gn/,"n").replace(/mb$/,"m");
+  s=s.replace(/gh/g,"").replace(/ph/g,"f").replace(/wh/g,"w").replace(/ck/g,"k");
+  s=s.replace(/th/g,"s").replace(/qu/g,"ku").replace(/x/g,"kus").replace(/q/g,"k");
+  s=s.replace(/ch/g,"\uE000").replace(/sh/g,"\uE001");
+  s=s.replace(/c(?=[eiy])/g,"s").replace(/c/g,"k").replace(/g(?=[ei])/g,"j");
+  s=s.replace(/\uE000/g,"ch").replace(/\uE001/g,"sh");
+  if(s.length>3&&s.endsWith("e")&&!"aeiou".includes(s[s.length-2])) s=s.slice(0,-1); // silent e
+  s=s.replace(/([aeiou])\1+/g,"$1"); // double vowels -> single
+  const out=[]; let i=0;
+  while(i<s.length){
+    let matched=null;
+    for(const len of [3,2,1]){
+      const part=s.substr(i,len);
+      if(ATEJI[part]){ matched=part; break; }
+    }
+    if(matched){ out.push(matched); i+=matched.length; }
+    else if(s[i]==="n"&&(i+1>=s.length||!"aiueoy".includes(s[i+1]))){ out.push("n"); i++; }
+    else if(i+1<s.length&&s[i]===s[i+1]){ i++; } // double consonant: skip one
+    else { out.push(s[i]); i++; }
+  }
+  return out.slice(0,5);
+}
+function nameToKanji(name){
+  return toSyllables(name).map((syl,i)=>{
+    const cands=candidates(syl);
+    const idx=((choices[i]||0)%cands.length+cands.length)%cands.length;
+    return {syl,kanji:cands[idx][0],meaning:cands[idx][1],cands,idx};
+  });
+}
+
+const WISHES=[
+ {id:"health", en:"Health", jp:"健康", color:"#2e7d5b", dark:"#1e5740"},
+ {id:"wealth", en:"Wealth", jp:"金運", color:"#c9a227", dark:"#96771a"},
+ {id:"love", en:"Love", jp:"恋愛成就", color:"#d1607a", dark:"#a63d57"},
+ {id:"success", en:"Success", jp:"成功", color:"#b03a2e", dark:"#7e271e"},
+ {id:"study", en:"Study", jp:"学業成就", color:"#2e5a88", dark:"#1e3f61"},
+ {id:"safety", en:"Safety", jp:"交通安全", color:"#3d7ea6", dark:"#2a5a78"},
+ {id:"luck", en:"Good luck", jp:"開運", color:"#7a4a9e", dark:"#573370"},
+ {id:"family", en:"Family", jp:"家内安全", color:"#c96a2c", dark:"#94501f"},
+];
+let wish=WISHES[0], variant=0;
+const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+function rng(seed){ let x=seed||1; return ()=>{ x=(x*1103515245+12345)&0x7fffffff; return x/0x7fffffff; }; }
+function hashStr(s){ let h=7; for(const c of s) h=(h*31+c.charCodeAt(0))>>>0; return h; }
+
+function draw(){
+  const name=document.getElementById("nameInput").value.trim()||"Emma";
+  const parts=nameToKanji(name);
+  const kanji=parts.map(p=>p.kanji).join("");
+  const W=800,H=1000;
+  // background: shrine-paper gradient + scattered sakura dots
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#f7f2e4"); g.addColorStop(1,"#ecdcbc");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  const r=rng(hashStr(name+wish.id+variant));
+  ctx.fillStyle="rgba(209,96,122,.18)";
+  for(let i=0;i<46;i++){ const x=r()*W,y=r()*H,s=5+r()*11;
+    ctx.save(); ctx.translate(x,y); ctx.rotate(r()*Math.PI);
+    ctx.beginPath(); ctx.ellipse(0,0,s,s*.62,0,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+  // cord
+  ctx.strokeStyle=wish.dark; ctx.lineWidth=10; ctx.lineCap="round";
+  ctx.beginPath(); ctx.moveTo(W/2,28); ctx.quadraticCurveTo(W/2-70,120,W/2-46,196); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W/2,28); ctx.quadraticCurveTo(W/2+70,120,W/2+46,196); ctx.stroke();
+  // knot
+  ctx.fillStyle=wish.color;
+  ctx.beginPath(); ctx.ellipse(W/2-52,150,44,26,-.6,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(W/2+52,150,44,26,.6,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(W/2,150,27,0,Math.PI*2); ctx.fillStyle=wish.dark; ctx.fill();
+  ctx.beginPath(); ctx.arc(W/2,150,15,0,Math.PI*2); ctx.fillStyle="#f7f2e4"; ctx.fill();
+  // pouch body: pentagon-top rounded rect
+  const x0=170,x1=630,y0=196,y1=880,rad=46;
+  const pouch=new Path2D();
+  pouch.moveTo(W/2,y0); pouch.lineTo(x1-30,y0+92); pouch.quadraticCurveTo(x1,y0+104,x1,y0+150);
+  pouch.lineTo(x1,y1-rad); pouch.quadraticCurveTo(x1,y1,x1-rad,y1);
+  pouch.lineTo(x0+rad,y1); pouch.quadraticCurveTo(x0,y1,x0,y1-rad);
+  pouch.lineTo(x0,y0+150); pouch.quadraticCurveTo(x0,y0+104,x0+30,y0+92);
+  pouch.closePath();
+  const pg=ctx.createLinearGradient(0,y0,0,y1); pg.addColorStop(0,wish.color); pg.addColorStop(1,wish.dark);
+  ctx.fillStyle=pg; ctx.fill(pouch);
+  // pattern inside pouch (variant: 0 seigaiha arcs, 1 dots, 2 diamonds)
+  ctx.save(); ctx.clip(pouch);
+  ctx.strokeStyle="rgba(255,255,255,.20)"; ctx.fillStyle="rgba(255,255,255,.16)"; ctx.lineWidth=3;
+  if(variant%3===0){ for(let row=0;row<12;row++)for(let col=0;col<9;col++){
+      const cx=x0+col*58+(row%2)*29, cy=y0+60+row*58;
+      for(const rr of [26,17,8]){ ctx.beginPath(); ctx.arc(cx,cy,rr,Math.PI,0); ctx.stroke(); } } }
+  else if(variant%3===1){ for(let row=0;row<13;row++)for(let col=0;col<9;col++){
+      ctx.beginPath(); ctx.arc(x0+34+col*56+(row%2)*28,y0+56+row*56,7,0,Math.PI*2); ctx.fill(); } }
+  else { for(let row=0;row<11;row++)for(let col=0;col<8;col++){
+      const cx=x0+40+col*62+(row%2)*31, cy=y0+66+row*66;
+      ctx.beginPath(); ctx.moveTo(cx,cy-20); ctx.lineTo(cx+20,cy); ctx.lineTo(cx,cy+20); ctx.lineTo(cx-20,cy);
+      ctx.closePath(); ctx.stroke(); } }
+  ctx.restore();
+  ctx.strokeStyle="rgba(255,255,255,.65)"; ctx.lineWidth=4; ctx.stroke(pouch);
+  // inner gold frame
+  ctx.strokeStyle="rgba(233,201,102,.9)"; ctx.lineWidth=3;
+  ctx.strokeRect(x0+26,y0+150,x1-x0-52,y1-y0-196);
+  // wish kanji (vertical, large)
+  ctx.fillStyle="#fff8e8"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  const wishChars=[...wish.jp];
+  const fs=wishChars.length<=2?118:wishChars.length===3?96:78;
+  ctx.font=`${fs}px "Yuji Syuku", serif`;
+  const blockH=wishChars.length*(fs+12)+150;
+  const topY=y0+150+((y1-y0-196)-blockH)/2+fs/2;
+  wishChars.forEach((c,i)=>ctx.fillText(c,W/2,topY+i*(fs+12)));
+  // divider
+  const dy=topY+wishChars.length*(fs+12)-fs/2+16;
+  ctx.strokeStyle="rgba(255,248,232,.7)"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(W/2-110,dy); ctx.lineTo(W/2+110,dy); ctx.stroke();
+  // name kanji
+  ctx.font=`64px "Yuji Syuku", serif`;
+  ctx.fillText(kanji,W/2,dy+58);
+  ctx.font=`30px "Kaisei Tokumin", serif`; ctx.fillStyle="rgba(255,248,232,.85)";
+  ctx.fillText(name.toUpperCase(),W/2,dy+112);
+  // bottom caption
+  ctx.fillStyle="#8a7a5c"; ctx.font=`26px "Kaisei Tokumin", serif`;
+  ctx.fillText("OMAMORI · "+wish.en.toUpperCase(),W/2,936);
+  document.getElementById("meaning").innerHTML=
+    `<b>${kanji}</b> — `+parts.map(p=>`${p.kanji} ${p.meaning}`).join(" · ")+
+    `<br>A ${wish.en.toLowerCase()} charm (${wish.jp}) for ${name}.`;
+  updateHash(name);
+}
+function updateHash(name){
+  history.replaceState(null,"","#"+encodeURIComponent(name)+"/"+wish.id+"/"+variant);
+}
+function fromHash(){
+  const h=location.hash.replace("#",""); if(!h) return;
+  const [n,w,v]=h.split("/");
+  if(n) document.getElementById("nameInput").value=decodeURIComponent(n);
+  const found=WISHES.find(x=>x.id===w); if(found) wish=found;
+  if(v!==undefined&&Number.isFinite(Number(v))) variant=Number(v);
+}
+const wishesEl=document.getElementById("wishes");
+function refreshWishes(){ wishesEl.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.id===wish.id)); }
+for(const w of WISHES){
+  const b=document.createElement("button"); b.textContent=`${w.en} ${w.jp}`; b.dataset.id=w.id;
+  b.addEventListener("click",()=>{ wish=w; refreshWishes(); draw(); });
+  wishesEl.append(b);
+}
+document.getElementById("nameInput").addEventListener("input",draw);
+document.getElementById("diceBtn").addEventListener("click",()=>{ variant=(variant+1)%9; draw(); });
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2200); }
+document.getElementById("saveBtn").addEventListener("click",()=>{
+  const a=document.createElement("a"); a.download="omamori.png"; a.href=cv.toDataURL("image/png"); a.click();
+});
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  try{ await navigator.clipboard.writeText(location.href); toast("Link copied — your charm is in it"); }
+  catch{ toast(location.href); }
+});
+document.getElementById("xBtn").addEventListener("click",()=>{
+  const name=document.getElementById("nameInput").value.trim()||"Emma";
+  const kanji=nameToKanji(name).map(p=>p.kanji).join("");
+  const text=`My name in kanji is ${kanji} — now it's a ${wish.en.toLowerCase()} omamori charm 🧿\nMake yours:`;
+  open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(location.href),"_blank");
+});
+fromHash(); refreshWishes();
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(draw);
+draw();
+</script>
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6eab04615e0d4e8c944a2d7a89e90d4f"}'></script>
+</body>
+</html>
