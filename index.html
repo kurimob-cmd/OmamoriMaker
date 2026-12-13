@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Omamori Maker — Your Name as a Japanese Good-Luck Charm</title>
-<meta name="description" content="Turn your name into kanji on a Japanese omamori good-luck charm. Pick a wish — health, wealth, love, success — and save it as wallpaper. Free, no sign-up.">
+<meta name="description" content="Turn your name into kanji inside a kamon family crest on a Japanese omamori good-luck charm. Pick a wish and a crest motif, save it as wallpaper. Free, no sign-up.">
 <meta property="og:title" content="Omamori Maker — Your Name as a Japanese Good-Luck Charm">
-<meta property="og:description" content="Turn your name into kanji on a Japanese omamori good-luck charm. Pick a wish and save it as wallpaper. Free, no sign-up.">
+<meta property="og:description" content="Turn your name into kanji inside a kamon crest on a Japanese omamori charm. Pick a wish and a motif, save it as wallpaper. Free, no sign-up.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kurimob-cmd.github.io/OmamoriMaker/">
 <meta name="twitter:card" content="summary">
@@ -37,11 +37,12 @@
 <body>
 <div class="wrap">
   <h1>お守り<span class="en">OMAMORI MAKER</span></h1>
-  <p class="sub">Your name, written in kanji, on a Japanese good-luck charm.<br>Pick a wish, save it as wallpaper, carry the luck with you.</p>
+  <p class="sub">Your name, written in kanji as a kamon crest, on a Japanese good-luck charm.<br>Pick a wish and a crest motif, save it as wallpaper, carry the luck with you.</p>
   <canvas id="cv" width="800" height="1000"></canvas>
   <div id="meaning"></div>
   <div class="nameRow"><input id="nameInput" value="Emma" maxlength="24" aria-label="Your name"></div>
   <div class="wishes" id="wishes"></div>
+  <div class="wishes" id="motifs" aria-label="Kamon motif"></div>
   <div class="actions">
     <button id="diceBtn">🎲 New design</button>
     <button id="saveBtn">Save PNG</button>
@@ -192,11 +193,78 @@ const WISHES=[
  {id:"luck", en:"Good luck", jp:"開運", color:"#7a4a9e", dark:"#573370"},
  {id:"family", en:"Family", jp:"家内安全", color:"#c96a2c", dark:"#94501f"},
 ];
-let wish=WISHES[0], variant=0;
+let wish=WISHES[0], variant=0, motif=0;
+const MOTIFS=[
+ {id:"petals", en:"Petals", jp:"花びら"},
+ {id:"dots", en:"Dots", jp:"星"},
+ {id:"waves", en:"Waves", jp:"波"},
+ {id:"rays", en:"Rays", jp:"光"},
+ {id:"diamonds", en:"Diamonds", jp:"菱"},
+];
 const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
 function rng(seed){ let x=seed||1; return ()=>{ x=(x*1103515245+12345)&0x7fffffff; return x/0x7fffffff; }; }
 function hashStr(s){ let h=7; for(const c of s) h=(h*31+c.charCodeAt(0))>>>0; return h; }
 
+/* kamon crest: round frame + motif ring + name kanji inside (motifs from Kamon Maker) */
+function drawKamon(cx,cy,R,chars){
+  const ink="#fff8e8", gold="rgba(233,201,102,.95)";
+  ctx.strokeStyle=ink; ctx.fillStyle=ink; ctx.lineCap="round";
+  // outer rings
+  ctx.lineWidth=Math.max(4,R*0.065); ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.stroke();
+  ctx.lineWidth=Math.max(1.8,R*0.028); ctx.strokeStyle=gold;
+  ctx.beginPath(); ctx.arc(cx,cy,R*0.905,0,Math.PI*2); ctx.stroke();
+  ctx.strokeStyle=ink; ctx.fillStyle=ink;
+  const petals=8;
+  if(motif===0){ // petals
+    for(let i=0;i<petals;i++){
+      const a=i/petals*Math.PI*2-Math.PI/2;
+      ctx.save(); ctx.translate(cx+Math.cos(a)*R*0.745,cy+Math.sin(a)*R*0.745); ctx.rotate(a+Math.PI/2);
+      ctx.beginPath(); ctx.ellipse(0,0,R*0.095,R*0.16,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+    }
+  }else if(motif===1){ // dots ring
+    const n=petals*3;
+    for(let i=0;i<n;i++){ const a=i/n*Math.PI*2-Math.PI/2;
+      ctx.beginPath(); ctx.arc(cx+Math.cos(a)*R*0.755,cy+Math.sin(a)*R*0.755,R*(i%3?0.038:0.062),0,Math.PI*2); ctx.fill(); }
+  }else if(motif===2){ // waves
+    ctx.lineWidth=Math.max(2.5,R*0.04);
+    for(let ring=0;ring<2;ring++){
+      ctx.beginPath();
+      for(let t=0;t<=Math.PI*2+0.001;t+=0.05){
+        const r=R*(0.66+ring*0.15)+Math.sin(t*petals)*R*0.045;
+        const x=cx+Math.cos(t)*r,y=cy+Math.sin(t)*r;
+        t===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      }
+      ctx.closePath(); ctx.stroke();
+    }
+  }else if(motif===3){ // rays
+    ctx.lineWidth=Math.max(3,R*0.05);
+    for(let i=0;i<petals*2;i++){ const a=i/(petals*2)*Math.PI*2-Math.PI/2;
+      ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(a)*R*0.63,cy+Math.sin(a)*R*0.63);
+      ctx.lineTo(cx+Math.cos(a)*R*0.86,cy+Math.sin(a)*R*0.86); ctx.stroke(); }
+  }else{ // diamond ring
+    for(let i=0;i<petals;i++){ const a=i/petals*Math.PI*2-Math.PI/2;
+      ctx.save(); ctx.translate(cx+Math.cos(a)*R*0.75,cy+Math.sin(a)*R*0.75); ctx.rotate(a+Math.PI/4);
+      const d=R*0.105; ctx.fillRect(-d/2,-d/2,d,d); ctx.restore(); }
+  }
+  // inner circle
+  ctx.lineWidth=Math.max(2.5,R*0.04); ctx.beginPath(); ctx.arc(cx,cy,R*0.565,0,Math.PI*2); ctx.stroke();
+  // name kanji inside
+  ctx.fillStyle=ink; ctx.textAlign="center"; ctx.textBaseline="middle";
+  const font='"Yuji Syuku","Kaisei Tokumin",serif';
+  if(chars.length<=2){
+    ctx.font=`${chars.length===1?R*0.82:R*0.6}px ${font}`;
+    chars.forEach((ch,i)=>ctx.fillText(ch,cx,cy+(i-(chars.length-1)/2)*R*0.62));
+  }else{
+    const cols=2, rows=Math.ceil(chars.length/cols);
+    ctx.font=`${R*0.44}px ${font}`;
+    chars.forEach((ch,i)=>{
+      const col=i%cols,row=Math.floor(i/cols);
+      const inRow=Math.min(cols,chars.length-row*cols);
+      ctx.fillText(ch,cx+(col-(inRow-1)/2)*R*0.5,cy+(row-(rows-1)/2)*R*0.5);
+    });
+  }
+}
 function draw(){
   const name=document.getElementById("nameInput").value.trim()||"Emma";
   const parts=nameToKanji(name);
@@ -247,40 +315,41 @@ function draw(){
   // inner gold frame
   ctx.strokeStyle="rgba(233,201,102,.9)"; ctx.lineWidth=3;
   ctx.strokeRect(x0+26,y0+150,x1-x0-52,y1-y0-196);
-  // wish kanji (vertical, large)
+  // wish kanji (vertical) + name as kamon crest below
   ctx.fillStyle="#fff8e8"; ctx.textAlign="center"; ctx.textBaseline="middle";
   const wishChars=[...wish.jp];
-  const fs=wishChars.length<=2?118:wishChars.length===3?96:78;
+  const frameTop=y0+150, frameH=y1-y0-196;
+  const kamonR=wishChars.length>=4?80:90;
+  const nameH=44, gap=18;
+  const wishArea=frameH-kamonR*2-nameH-gap*2;
+  const fs=Math.min(104,Math.floor(wishArea/wishChars.length)-10);
   ctx.font=`${fs}px "Yuji Syuku", serif`;
-  const blockH=wishChars.length*(fs+12)+150;
-  const topY=y0+150+((y1-y0-196)-blockH)/2+fs/2;
-  wishChars.forEach((c,i)=>ctx.fillText(c,W/2,topY+i*(fs+12)));
-  // divider
-  const dy=topY+wishChars.length*(fs+12)-fs/2+16;
-  ctx.strokeStyle="rgba(255,248,232,.7)"; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.moveTo(W/2-110,dy); ctx.lineTo(W/2+110,dy); ctx.stroke();
-  // name kanji
-  ctx.font=`64px "Yuji Syuku", serif`;
-  ctx.fillText(kanji,W/2,dy+58);
-  ctx.font=`30px "Kaisei Tokumin", serif`; ctx.fillStyle="rgba(255,248,232,.85)";
-  ctx.fillText(name.toUpperCase(),W/2,dy+112);
+  const wishH=wishChars.length*(fs+10);
+  const topY=frameTop+(frameH-(wishH+gap+kamonR*2+gap+nameH))/2+fs/2;
+  wishChars.forEach((c,i)=>ctx.fillText(c,W/2,topY+i*(fs+10)));
+  // name part: kamon crest (round frame + motif + kanji)
+  const kamonCy=topY-fs/2+wishH+gap+kamonR;
+  drawKamon(W/2,kamonCy,kamonR,parts.map(p=>p.kanji));
+  ctx.font=`28px "Kaisei Tokumin", serif`; ctx.fillStyle="rgba(255,248,232,.85)";
+  ctx.fillText(name.toUpperCase(),W/2,kamonCy+kamonR+gap+14);
   // bottom caption
   ctx.fillStyle="#8a7a5c"; ctx.font=`26px "Kaisei Tokumin", serif`;
   ctx.fillText("OMAMORI · "+wish.en.toUpperCase(),W/2,936);
   document.getElementById("meaning").innerHTML=
     `<b>${kanji}</b> — `+parts.map(p=>`${p.kanji} ${p.meaning}`).join(" · ")+
-    `<br>A ${wish.en.toLowerCase()} charm (${wish.jp}) for ${name}.`;
+    `<br>A ${wish.en.toLowerCase()} charm (${wish.jp}) for ${name}, with a ${MOTIFS[motif].en.toLowerCase()} kamon crest.`;
   updateHash(name);
 }
 function updateHash(name){
-  history.replaceState(null,"","#"+encodeURIComponent(name)+"/"+wish.id+"/"+variant);
+  history.replaceState(null,"","#"+encodeURIComponent(name)+"/"+wish.id+"/"+variant+"/"+motif);
 }
 function fromHash(){
   const h=location.hash.replace("#",""); if(!h) return;
-  const [n,w,v]=h.split("/");
+  const [n,w,v,m]=h.split("/");
   if(n) document.getElementById("nameInput").value=decodeURIComponent(n);
   const found=WISHES.find(x=>x.id===w); if(found) wish=found;
   if(v!==undefined&&Number.isFinite(Number(v))) variant=Number(v);
+  if(m!==undefined&&Number.isFinite(Number(m))) motif=Math.min(MOTIFS.length-1,Math.max(0,Number(m)));
 }
 const wishesEl=document.getElementById("wishes");
 function refreshWishes(){ wishesEl.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.id===wish.id)); }
@@ -289,6 +358,13 @@ for(const w of WISHES){
   b.addEventListener("click",()=>{ wish=w; refreshWishes(); draw(); });
   wishesEl.append(b);
 }
+const motifsEl=document.getElementById("motifs");
+function refreshMotifs(){ motifsEl.querySelectorAll("button").forEach((b,i)=>b.classList.toggle("on",i===motif)); }
+MOTIFS.forEach((m,i)=>{
+  const b=document.createElement("button"); b.textContent=`${m.en} ${m.jp}`;
+  b.addEventListener("click",()=>{ motif=i; refreshMotifs(); draw(); });
+  motifsEl.append(b);
+});
 document.getElementById("nameInput").addEventListener("input",draw);
 document.getElementById("diceBtn").addEventListener("click",()=>{ variant=(variant+1)%9; draw(); });
 function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2200); }
@@ -307,7 +383,7 @@ document.getElementById("xBtn").addEventListener("click",()=>{
   const text=`My name in kanji is ${kanji} — now it's a ${wish.en.toLowerCase()} omamori charm 🧿\nMake yours:`;
   open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(shareHref()),"_blank");
 });
-fromHash(); refreshWishes();
+fromHash(); refreshWishes(); refreshMotifs();
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(draw);
 draw();
 </script>
