@@ -214,54 +214,58 @@ function drawKamon(cx,cy,R,chars){
   ctx.lineWidth=Math.max(1.8,R*0.028); ctx.strokeStyle=gold;
   ctx.beginPath(); ctx.arc(cx,cy,R*0.905,0,Math.PI*2); ctx.stroke();
   ctx.strokeStyle=ink; ctx.fillStyle=ink;
+  /* Motif ring lives between the inner circle (0.68R) and the gold ring
+     (0.905R) only, so it never touches the name kanji inside. */
   const petals=8;
   if(motif===0){ // petals
     for(let i=0;i<petals;i++){
       const a=i/petals*Math.PI*2-Math.PI/2;
-      ctx.save(); ctx.translate(cx+Math.cos(a)*R*0.745,cy+Math.sin(a)*R*0.745); ctx.rotate(a+Math.PI/2);
-      ctx.beginPath(); ctx.ellipse(0,0,R*0.095,R*0.16,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.translate(cx+Math.cos(a)*R*0.795,cy+Math.sin(a)*R*0.795); ctx.rotate(a+Math.PI/2);
+      ctx.beginPath(); ctx.ellipse(0,0,R*0.055,R*0.085,0,0,Math.PI*2); ctx.fill(); ctx.restore();
     }
   }else if(motif===1){ // dots ring
     const n=petals*3;
     for(let i=0;i<n;i++){ const a=i/n*Math.PI*2-Math.PI/2;
-      ctx.beginPath(); ctx.arc(cx+Math.cos(a)*R*0.755,cy+Math.sin(a)*R*0.755,R*(i%3?0.038:0.062),0,Math.PI*2); ctx.fill(); }
+      ctx.beginPath(); ctx.arc(cx+Math.cos(a)*R*0.795,cy+Math.sin(a)*R*0.795,R*(i%3?0.03:0.045),0,Math.PI*2); ctx.fill(); }
   }else if(motif===2){ // waves
-    ctx.lineWidth=Math.max(2.5,R*0.04);
+    ctx.lineWidth=Math.max(2.5,R*0.035);
     for(let ring=0;ring<2;ring++){
       ctx.beginPath();
       for(let t=0;t<=Math.PI*2+0.001;t+=0.05){
-        const r=R*(0.66+ring*0.15)+Math.sin(t*petals)*R*0.045;
+        const r=R*(0.745+ring*0.09)+Math.sin(t*petals)*R*0.025;
         const x=cx+Math.cos(t)*r,y=cy+Math.sin(t)*r;
         t===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
       }
       ctx.closePath(); ctx.stroke();
     }
   }else if(motif===3){ // rays
-    ctx.lineWidth=Math.max(3,R*0.05);
+    ctx.lineWidth=Math.max(3,R*0.04);
     for(let i=0;i<petals*2;i++){ const a=i/(petals*2)*Math.PI*2-Math.PI/2;
       ctx.beginPath();
-      ctx.moveTo(cx+Math.cos(a)*R*0.63,cy+Math.sin(a)*R*0.63);
-      ctx.lineTo(cx+Math.cos(a)*R*0.86,cy+Math.sin(a)*R*0.86); ctx.stroke(); }
+      ctx.moveTo(cx+Math.cos(a)*R*0.72,cy+Math.sin(a)*R*0.72);
+      ctx.lineTo(cx+Math.cos(a)*R*0.875,cy+Math.sin(a)*R*0.875); ctx.stroke(); }
   }else{ // diamond ring
     for(let i=0;i<petals;i++){ const a=i/petals*Math.PI*2-Math.PI/2;
-      ctx.save(); ctx.translate(cx+Math.cos(a)*R*0.75,cy+Math.sin(a)*R*0.75); ctx.rotate(a+Math.PI/4);
-      const d=R*0.105; ctx.fillRect(-d/2,-d/2,d,d); ctx.restore(); }
+      ctx.save(); ctx.translate(cx+Math.cos(a)*R*0.795,cy+Math.sin(a)*R*0.795); ctx.rotate(a+Math.PI/4);
+      const d=R*0.09; ctx.fillRect(-d/2,-d/2,d,d); ctx.restore(); }
   }
   // inner circle
-  ctx.lineWidth=Math.max(2.5,R*0.04); ctx.beginPath(); ctx.arc(cx,cy,R*0.565,0,Math.PI*2); ctx.stroke();
-  // name kanji inside
+  ctx.lineWidth=Math.max(2.5,R*0.035); ctx.beginPath(); ctx.arc(cx,cy,R*0.68,0,Math.PI*2); ctx.stroke();
+  /* Name kanji sized so every glyph corner stays inside the inner circle
+     (0.68R) with clear padding, even for 5 characters. */
   ctx.fillStyle=ink; ctx.textAlign="center"; ctx.textBaseline="middle";
   const font='"Yuji Syuku","Kaisei Tokumin",serif';
   if(chars.length<=2){
-    ctx.font=`${chars.length===1?R*0.82:R*0.6}px ${font}`;
-    chars.forEach((ch,i)=>ctx.fillText(ch,cx,cy+(i-(chars.length-1)/2)*R*0.62));
+    ctx.font=`${chars.length===1?R*0.72:R*0.48}px ${font}`;
+    chars.forEach((ch,i)=>ctx.fillText(ch,cx,cy+(i-(chars.length-1)/2)*R*0.52));
   }else{
     const cols=2, rows=Math.ceil(chars.length/cols);
-    ctx.font=`${R*0.44}px ${font}`;
+    const step=rows>=3?R*0.36:R*0.46;
+    ctx.font=`${rows>=3?R*0.34:R*0.42}px ${font}`;
     chars.forEach((ch,i)=>{
       const col=i%cols,row=Math.floor(i/cols);
       const inRow=Math.min(cols,chars.length-row*cols);
-      ctx.fillText(ch,cx+(col-(inRow-1)/2)*R*0.5,cy+(row-(rows-1)/2)*R*0.5);
+      ctx.fillText(ch,cx+(col-(inRow-1)/2)*step,cy+(row-(rows-1)/2)*step);
     });
   }
 }
@@ -319,8 +323,8 @@ function draw(){
   ctx.fillStyle="#fff8e8"; ctx.textAlign="center"; ctx.textBaseline="middle";
   const wishChars=[...wish.jp];
   const frameTop=y0+150, frameH=y1-y0-196;
-  const kamonR=wishChars.length>=4?80:90;
-  const nameH=44, gap=18;
+  const kamonR=wishChars.length>=4?86:98;
+  const nameH=40, gap=14;
   const wishArea=frameH-kamonR*2-nameH-gap*2;
   const fs=Math.min(104,Math.floor(wishArea/wishChars.length)-10);
   ctx.font=`${fs}px "Yuji Syuku", serif`;
